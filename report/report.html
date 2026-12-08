@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CIFAR-10 Classifier Report</title>
+<style>
+  @page { size: Letter; margin: 0.7in 0.75in; }
+  body { font-family: "Times New Roman", Times, serif; font-size: 10.5pt; line-height: 1.32; color: #000; background: #fff; margin: 0; }
+  h1 { font-size: 16pt; text-align: center; margin: 0 0 4pt; }
+  .authors { text-align: center; font-size: 10pt; margin-bottom: 12pt; }
+  h2 { font-size: 12pt; margin: 12pt 0 4pt; }
+  p { margin: 0 0 6pt; text-align: justify; }
+  table { border-collapse: collapse; width: 100%; font-size: 9.5pt; margin: 4pt 0 8pt; }
+  th, td { border-top: 1px solid #999; border-bottom: 1px solid #999; padding: 3pt 5pt; text-align: left; vertical-align: top; }
+  th { background: #eee; }
+  td.n, th.n { text-align: right; }
+  figure { margin: 6pt 0 8pt; text-align: center; break-inside: avoid; }
+  figure img { max-width: 100%; }
+  figcaption { font-size: 9pt; text-align: left; margin-top: 2pt; }
+  .row { display: flex; gap: 10pt; align-items: flex-end; }
+  .row figure { flex: 1; margin: 0; }
+  .row-wrap { margin: 6pt 0 8pt; break-inside: avoid; }
+  pre { font-size: 8.8pt; background: #f4f4f4; padding: 5pt 8pt; margin: 4pt 0 8pt; line-height: 1.25; white-space: pre-wrap; }
+  .refs p { text-align: left; padding-left: 18pt; text-indent: -18pt; margin-bottom: 3pt; font-size: 9.5pt; }
+  .todo { background: #fff3b0; }
+  ul { margin: 0 0 6pt; padding-left: 18pt; }
+  li { margin-bottom: 2pt; }
+  .appendix { break-before: page; }
+</style>
+</head>
+<body>
+
+<h1>An Investigation of Classical Classification Methods for CIFAR-10</h1>
+<div class="authors">
+  Team Taco: Esteban Eduardo Alvarez (<span class="todo">ID</span>), Harrison Ngoc Truong (<span class="todo">ID</span>),
+  Nick Hernandez (<span class="todo">ID</span>), Wes Le (<span class="todo">ID</span>)
+</div>
+
+<h2>1. Summary</h2>
+<p>We compared four scikit-learn classifiers on the CIFAR-10 image dataset using raw pixels as features: k-nearest neighbors (k-NN), random forest, histogram-based gradient boosting, and a multilayer perceptron (MLP). After tuning each model's hyperparameters on a held-out validation set, gradient boosting performed best on the test set (53.2% accuracy), closely followed by the MLP (52.5%), with a simple majority-vote ensemble of all four models reaching 55.2%, far above the 10% chance level. All models overfit heavily, and their mistakes overlap substantially: 25% of test images are misclassified by every model, mostly between visually similar classes such as cat/dog and automobile/truck.</p>
+
+<h2>2. Data Description</h2>
+<p>CIFAR-10 [1] contains 60,000 color images of size 32&times;32 pixels in 10 classes (airplane, automobile, bird, cat, deer, dog, frog, horse, ship, truck), with exactly 6,000 images per class. It is distributed as 50,000 training and 10,000 test images; each image is a vector of 3,072 values (3 color channels &times; 1,024 pixels) in the range 0&ndash;255, which we scaled to [0,&nbsp;1].</p>
+<p><b>Exploration.</b> We confirmed that the classes are balanced (about 4,200 images per class in our training split), viewed random samples from each class, and computed the mean image of each class (Figure&nbsp;1). The mean images are very blurry because objects appear at different positions, scales and poses, but the background colors are distinctive: airplanes and ships average to blue/gray (sky and water), while deer, frogs and birds average to green/brown (vegetation). This suggested that classifiers working on raw pixels would rely heavily on color and background rather than object shape, which our error analysis later confirmed.</p>
+<figure>
+  <img src="../figures/mean_images.png" alt="Mean image of each CIFAR-10 class">
+  <figcaption><b>Figure 1.</b> Mean training image of each class. Background color (blue for airplane/ship, green for deer/frog) is the most visible signal.</figcaption>
+</figure>
+<p><b>Related work.</b> Abouelnaga et al. [2] evaluated classical classifiers on CIFAR-10 with a 40k/10k/10k train/validation/test split. Their best non-CNN results were around 50% (SVM 49.9%, random forest with 1,024 trees and 200 PCA components 49.5%, gradient boosting 47.8%), and k-NN improved from 33.9% on raw pixels to 41.8% with 30 PCA components. Modern convolutional neural networks exceed 90% accuracy on the same data, so CIFAR-10 is a good illustration of the gap between methods that treat an image as a flat vector and methods that exploit spatial structure.</p>
+
+<h2>3. Classifiers</h2>
+<p>All methods were implemented with scikit-learn 1.9.1 [4] (Python 3.14, NumPy 2.5). Preprocessing steps (PCA, standardization) were placed inside scikit-learn <code>Pipeline</code>s so they were fit on training data only. The table lists the values we searched; the selected setting is in <b>bold</b>.</p>
+<table>
+  <tr><th style="width:16%">Method</th><th style="width:42%">Description</th><th>Hyperparameters investigated</th></tr>
+  <tr><td>k-nearest neighbors</td><td>Predicts the majority label among the <i>k</i> training images closest in Euclidean distance. We first project pixels onto their top principal components (PCA), which removes noise and speeds up distance computations.</td><td>PCA dims {20, <b>30</b>, 50, 100}; <i>k</i> {1, 5, <b>10</b>, 20, 50}; weighting {uniform, <b>distance</b>}. 40 settings.</td></tr>
+  <tr><td>Random forest</td><td>An ensemble of decision trees, each trained on a bootstrap sample of the data and considering a random subset of features at each split; prediction is a majority vote over trees.</td><td>Trees {100, <b>300</b>, 600}; max depth {<b>none</b>, 20}; features per split {<b>&radic;d (55)</b>, log<sub>2</sub>d (11)}. 12 settings.</td></tr>
+  <tr><td>Gradient boosting (HistGradientBoosting)</td><td>Builds shallow trees sequentially, each one fit to correct the errors of the current ensemble; feature values are binned into histograms for speed. Applied to PCA features; up to 300 boosting rounds with early stopping on an internal 10% hold-out of the training data.</td><td>PCA dims {50, 100, <b>200</b>}; learning rate {<b>0.05</b>, 0.1, 0.2}; max leaf nodes per tree {31, <b>63</b>}. 18 settings.</td></tr>
+  <tr><td>Multilayer perceptron</td><td>A fully connected neural network with ReLU hidden layers trained by backpropagation with the Adam optimizer, on standardized pixels. Early stopping on an internal 10% hold-out (max 200 epochs).</td><td>Hidden layers {(256), (512, 256), <b>(1024, 512)</b>}; L2 penalty &alpha; {10<sup>&minus;4</sup>, 10<sup>&minus;3</sup>, <b>10<sup>&minus;2</sup></b>}. 9 settings.</td></tr>
+</table>
+<p>We also report a trivial baseline that always predicts the most frequent class, and a <b>majority-vote ensemble</b> of the four tuned models (ties broken by the gradient boosting prediction).</p>
+
+<h2>4. Experimental Setup</h2>
+<p><b>Data partition.</b> We pooled all 60,000 images and split them once, stratified by class with a fixed random seed (0), into <b>70% training</b> (41,999 images), <b>10% validation</b> (6,001) and <b>20% test</b> (12,000). The test set was set aside at the start and used only once, for the final evaluation below. All models also use <code>random_state=0</code>, so every result is reproducible.</p>
+<p><b>Metrics.</b> Because the classes are balanced, our primary metric is classification accuracy (error = 1 &minus; accuracy). We additionally examined per-class accuracy, confusion matrices, and the overlap between different models' errors.</p>
+<p><b>Hyperparameter selection.</b> We used a grid search on the validation set (79 settings in total), then evaluated the selected setting on the test set in two ways, to measure whether adding the validation data back into training helps:</p>
+<pre>for each method M in {k-NN, random forest, gradient boosting, MLP}:
+    for each setting &theta; in the grid for M:
+        fit M(&theta;) on TRAIN; record accuracy on TRAIN and VAL
+    &theta;* = setting with the highest VAL accuracy
+    (A) fit M(&theta;*) on TRAIN        (70%)  -> evaluate on TEST once
+    (B) fit M(&theta;*) on TRAIN + VAL  (80%)  -> evaluate on TEST once
+ensemble = majority vote of the four (B) models on TEST</pre>
+<p><b>Learning curves.</b> To see whether more data would help, we retrained each method with &theta;* on random subsets of 2,500, 5,000, 10,000, 20,000 and all 41,999 training images and measured validation accuracy.</p>
+
+<h2>5. Experimental Results</h2>
+<table>
+  <tr><th>Model (selected setting)</th><th class="n">Train acc.</th><th class="n">Val. acc.</th><th class="n">Test acc. (A: 70%)</th><th class="n">Test acc. (B: 80%)</th></tr>
+  <tr><td>Baseline: most frequent class</td><td class="n">10.0%</td><td class="n">10.0%</td><td class="n">&ndash;</td><td class="n">&ndash;</td></tr>
+  <tr><td>k-NN (PCA 30, k = 10, distance)</td><td class="n">100.0%</td><td class="n">42.4%</td><td class="n">41.8%</td><td class="n">42.6%</td></tr>
+  <tr><td>Random forest (300 trees)</td><td class="n">100.0%</td><td class="n">47.9%</td><td class="n">47.8%</td><td class="n">48.4%</td></tr>
+  <tr><td>Gradient boosting (PCA 200, lr 0.05)</td><td class="n">95.3%</td><td class="n">52.4%</td><td class="n">52.5%</td><td class="n"><b>53.2%</b></td></tr>
+  <tr><td>MLP (1024-512, &alpha; = 0.01)</td><td class="n">87.3%</td><td class="n">51.0%</td><td class="n">52.3%</td><td class="n">52.5%</td></tr>
+  <tr><td>Majority vote of the four models</td><td class="n">&ndash;</td><td class="n">&ndash;</td><td class="n">&ndash;</td><td class="n"><b>55.2%</b></td></tr>
+</table>
+<p>Gradient boosting was the most accurate single model, with the MLP close behind, followed by random forest and k-NN; all achieve more than four times the baseline accuracy. Test accuracy closely matched validation accuracy for every model (within 1.3 points), so the validation set gave a reliable estimate. Retraining on train+validation improved test accuracy by 0.2&ndash;0.8 points for every model, consistent with the learning curves (Figure&nbsp;2, right), which are still rising at 42k examples for all four methods, most steeply for gradient boosting and the MLP. Our numbers are close to those of Abouelnaga et al. [2] (k-NN 41.8%, random forest 49.3%); our gradient boosting is higher than theirs (47.8%), likely because we applied it to PCA features.</p>
+<div class="row-wrap"><div class="row">
+  <figure><img src="../figures/test_accuracy.png" alt="Train vs test accuracy bar chart"></figure>
+  <figure><img src="../figures/learning_curve.png" alt="Learning curves"></figure>
+</div>
+<figcaption><b>Figure 2.</b> Left: training accuracy vs. test accuracy for models trained on 70% (A) and 80% (B) of the data; the dashed line is chance (10%). Right: validation accuracy as a function of training set size.</figcaption></div>
+<p><b>Overfitting.</b> Every model fits the training data far better than unseen data: k-NN and random forest reach 100% training accuracy (k-NN with distance weighting trivially recognizes its own training points), and gradient boosting reaches 95%. The MLP has the smallest gap, helped by its L2 penalty and early stopping.</p>
+<p><b>Effect of hyperparameters.</b> For k-NN, fewer PCA dimensions worked better (best validation accuracy 42.4% with 30 dimensions vs. 39.3% with 100), matching [2]; distance weighting beat uniform weighting, and <i>k</i> = 10 was best (k = 1: 38.4%, k = 50: 40.3%). For random forest, more trees helped up to 300 (46.3% with 100 trees), with no further gain at 600 (47.7%), and limiting depth slightly hurt. Gradient boosting benefited from more PCA components (best 49.6% at 50 vs. 52.4% at 200) and was hurt by a high learning rate (0.2 was the worst setting for every PCA size). The MLP was the least sensitive: all nine settings fell between 49.4% and 51.0%.</p>
+<div class="row-wrap"><div class="row">
+  <figure style="flex:1.35"><img src="../figures/per_class_accuracy.png" alt="Per-class test accuracy heatmap"></figure>
+  <figure><img src="../figures/error_overlap.png" alt="Error overlap between classifiers"></figure>
+</div>
+<figcaption><b>Figure 3.</b> Left: per-class test accuracy of each model (B). Right: for each pair, the fraction of model A's test errors that model B also makes.</figcaption></div>
+<p><b>Per-class accuracy and shared errors.</b> Ships, frogs and airplanes are among the easiest classes for every model (automobiles and trucks too, except for k-NN), while cats, birds and dogs are the hardest (Figure&nbsp;3, left); cat accuracy ranges from 22% (k-NN) to only 38% (gradient boosting). The classifiers make largely the same mistakes (Figure&nbsp;3, right): 63&ndash;81% of one model's errors are also made by another. Of the 12,000 test images, 25.0% are misclassified by all four models, while only 23.7% are classified correctly by all four. Because the errors are not identical, combining the models by majority vote still improved accuracy by 2.0 points over the best single model.</p>
+
+<h2>6. Insights</h2>
+<p><b>Error analysis.</b> The most frequent confusions for gradient boosting were dog&rarr;cat (302 images), cat&rarr;dog (256), automobile&rarr;truck (202), deer&rarr;bird (181) and truck&rarr;automobile (169). These are semantically and visually similar pairs (four-legged furry animals; four-wheeled vehicles), and many are difficult for a human at 32&times;32 resolution as well. Figure&nbsp;4 shows images that all four models misclassify. Several are hard for humans (an extreme close-up of a horse's head, a dark blurry dog), but others are easy for a person and reveal that the models depend on color and background rather than shape: a frog on a bright green leaf is called a horse, a white boat on a white background is called an airplane, and a cat on a purple blanket is called a truck. This matches what the mean images in Figure&nbsp;1 suggested.</p>
+<figure>
+  <img src="../figures/hard_examples.png" alt="Test images that all four classifiers misclassify">
+  <figcaption><b>Figure 4.</b> Random test images misclassified by all four models (prediction shown for gradient boosting).</figcaption>
+</figure>
+<p><b>What surprised us.</b> (1) The MLP, the only neural network we used, did not beat gradient boosting; without convolutions, it sees the image as an unordered list of 3,072 numbers, just like the tree models. (2) Random forest reached 100% training accuracy yet still generalized reasonably, because averaging many overfit trees reduces variance. (3) A simple vote of four ~50% models gave a solid improvement, even though the models make mostly the same errors.</p>
+<p><b>Strengths, weaknesses and real-world use.</b> These methods train quickly on a laptop CPU (the selected gradient boosting model trained in about 41 seconds, the largest MLP in about 5 minutes) and need no GPU. However, at roughly 50% accuracy none of them would be usable in a real application such as a camera-based object recognizer. Since they rely on pixel positions and colors, they are not robust to the changes a real camera produces: an object shifted a few pixels, a different background, or different lighting changes the input vector completely. The learning curves suggest more data would help, but the large gap to CNNs indicates that the main limitation is the representation: features that capture local shape and are invariant to translation (as convolutional networks learn, or as Coates et al. [3] obtain with simple unsupervised feature learning) matter more than which classifier is used on top.</p>
+
+<h2>7. Contributions</h2>
+<ul>
+  <li><b>Nick Hernandez:</b> set up the shared code repository, data loading and train/validation/test split; ran the hyperparameter tuning, learning-curve and test experiments for all four classifiers, and produced the analysis figures.</li>
+  <li><b>Esteban Eduardo Alvarez:</b> <span class="todo">[1&ndash;2 sentences]</span></li>
+  <li><b>Harrison Ngoc Truong:</b> <span class="todo">[1&ndash;2 sentences]</span></li>
+  <li><b>Wes Le:</b> <span class="todo">[1&ndash;2 sentences]</span></li>
+</ul>
+<p>Code and all results: https://github.com/Tacocat405583/cifar10-ml</p>
+
+<h2>References</h2>
+<div class="refs">
+  <p>[1] A. Krizhevsky. <i>Learning Multiple Layers of Features from Tiny Images.</i> Technical report, University of Toronto, 2009.</p>
+  <p>[2] Y. Abouelnaga, O. S. Ali, H. Rady, and M. Moustafa. CIFAR-10: KNN-based Ensemble of Classifiers. <i>arXiv:1611.04905</i>, 2016.</p>
+  <p>[3] A. Coates, A. Ng, and H. Lee. An Analysis of Single-Layer Networks in Unsupervised Feature Learning. In <i>AISTATS</i>, 2011.</p>
+  <p>[4] F. Pedregosa et al. Scikit-learn: Machine Learning in Python. <i>Journal of Machine Learning Research</i>, 12:2825&ndash;2830, 2011.</p>
+</div>
+
+<div class="appendix">
+<h2>Appendix: Additional Figures</h2>
+<div class="row-wrap"><div class="row">
+  <figure><img src="../figures/knn_tuning.png" alt="k-NN tuning curves"></figure>
+  <figure><img src="../figures/confusion_best.png" alt="Confusion matrix for gradient boosting"></figure>
+</div>
+<figcaption><b>Figure A1.</b> Left: k-NN validation accuracy vs. <i>k</i> for each PCA size and weighting. Right: row-normalized test confusion matrix for gradient boosting (B).</figcaption></div>
+<figure>
+  <img src="../figures/tuning_train_vs_val.png" alt="Train vs validation accuracy for every configuration">
+  <figcaption><b>Figure A2.</b> Training and validation accuracy for every hyperparameter setting tried, sorted by validation accuracy.</figcaption>
+</figure>
+</div>
+
+</body>
+</html>
