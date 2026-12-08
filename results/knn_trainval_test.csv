@@ -1,0 +1,2 @@
+model,params,train_acc,test_acc
+knn_trainval,"{""k"": 10, ""pca"": 30, ""weights"": ""distance""}",1.0,0.4261

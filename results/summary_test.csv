@@ -1,0 +1,9 @@
+model,trained on,train acc,test acc,test error
+k-NN,train (70%),1.0,0.4178,0.5822
+k-NN,train+val (80%),1.0,0.4261,0.5739
+Random Forest,train (70%),1.0,0.4778,0.5222
+Random Forest,train+val (80%),1.0,0.4843,0.5157
+Gradient Boosting,train (70%),0.9532,0.5254,0.4746
+Gradient Boosting,train+val (80%),0.9516,0.5318,0.4682
+MLP,train (70%),0.8725,0.5234,0.4766
+MLP,train+val (80%),0.7593,0.5252,0.4748

@@ -1,0 +1,2 @@
+model,params,train_acc,test_acc
+hgb_trainval,"{""learning_rate"": 0.05, ""max_leaf_nodes"": 63, ""pca"": 200}",0.9516,0.5318

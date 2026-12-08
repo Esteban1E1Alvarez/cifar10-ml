@@ -1,0 +1,2 @@
+model,params,train_acc,test_acc
+rf,"{""max_depth"": null, ""max_features"": ""sqrt"", ""n_estimators"": 300}",1.0,0.4778

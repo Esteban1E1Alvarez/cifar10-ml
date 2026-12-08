@@ -1,0 +1,2 @@
+model,trained on,test acc
+Majority vote (4 models),train+val (80%),0.5521

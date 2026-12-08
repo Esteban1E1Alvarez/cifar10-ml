@@ -1,0 +1,2 @@
+model,params,train_acc,test_acc
+mlp,"{""alpha"": 0.01, ""hidden"": [1024, 512]}",0.8725,0.5234
