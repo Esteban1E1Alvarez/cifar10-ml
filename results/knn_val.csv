@@ -1,0 +1,17 @@
+model,params,train_acc,val_acc,fit_seconds
+knn,"{""k"": 1, ""pca"": 50, ""weights"": ""uniform""}",1.0,0.3838,0.9
+knn,"{""k"": 1, ""pca"": 50, ""weights"": ""distance""}",1.0,0.3838,0.8
+knn,"{""k"": 1, ""pca"": 100, ""weights"": ""uniform""}",1.0,0.3769,0.9
+knn,"{""k"": 1, ""pca"": 100, ""weights"": ""distance""}",1.0,0.3769,1.8
+knn,"{""k"": 5, ""pca"": 50, ""weights"": ""uniform""}",0.5665,0.3863,0.8
+knn,"{""k"": 5, ""pca"": 50, ""weights"": ""distance""}",1.0,0.4036,0.8
+knn,"{""k"": 5, ""pca"": 100, ""weights"": ""uniform""}",0.5479,0.3696,0.9
+knn,"{""k"": 5, ""pca"": 100, ""weights"": ""distance""}",1.0,0.3884,0.9
+knn,"{""k"": 10, ""pca"": 50, ""weights"": ""uniform""}",0.4997,0.3933,0.9
+knn,"{""k"": 10, ""pca"": 50, ""weights"": ""distance""}",1.0,0.4064,0.8
+knn,"{""k"": 10, ""pca"": 100, ""weights"": ""uniform""}",0.4749,0.3833,1.0
+knn,"{""k"": 10, ""pca"": 100, ""weights"": ""distance""}",1.0,0.3931,1.0
+knn,"{""k"": 20, ""pca"": 50, ""weights"": ""uniform""}",0.4518,0.3909,0.7
+knn,"{""k"": 20, ""pca"": 50, ""weights"": ""distance""}",1.0,0.4008,0.7
+knn,"{""k"": 20, ""pca"": 100, ""weights"": ""uniform""}",0.424,0.3723,1.0
+knn,"{""k"": 20, ""pca"": 100, ""weights"": ""distance""}",1.0,0.3831,1.0

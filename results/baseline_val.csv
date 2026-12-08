@@ -1,0 +1,2 @@
+model,params,train_acc,val_acc,fit_seconds
+baseline,"{""strategy"": ""most_frequent""}",0.1,0.1,0.0

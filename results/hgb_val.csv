@@ -1,0 +1,5 @@
+model,params,train_acc,val_acc,fit_seconds
+hgb,"{""learning_rate"": 0.05, ""max_leaf_nodes"": 31, ""pca"": 100}",0.9006,0.5064,12.7
+hgb,"{""learning_rate"": 0.05, ""max_leaf_nodes"": 63, ""pca"": 100}",0.9512,0.5094,20.9
+hgb,"{""learning_rate"": 0.1, ""max_leaf_nodes"": 31, ""pca"": 100}",0.9455,0.5041,11.9
+hgb,"{""learning_rate"": 0.1, ""max_leaf_nodes"": 63, ""pca"": 100}",0.9526,0.5139,15.4
