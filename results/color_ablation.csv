@@ -1,0 +1,4 @@
+features,val_acc
+full color pixels (Nick's tuned model),0.5237
+grayscale pixels (no color),0.4289
+color histograms only (no shape/layout),0.3943
